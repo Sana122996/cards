@@ -55,7 +55,7 @@
         }
         .btn-download:hover { background-color: #1d4ed8; }
 
-        /* 强制纯白垫底 */
+        /* 强制外层包裹纯白色 */
         .card-wrapper {
             background-color: #ffffff; 
             padding: 20px; 
@@ -73,17 +73,23 @@
             border: 1px solid rgba(209, 213, 219, 0.4);
         }
 
+        /* 核心修复区：将所有的 transparent 替换为透明的白色 rgba(255, 255, 255, 0) ，彻底消灭发黑问题 */
         .card.theme-up {
             background-image: 
-                radial-gradient(circle at 85% 0%, rgba(254, 226, 226, 0.8) 0%, transparent 60%),
-                radial-gradient(circle at 10% 100%, rgba(254, 242, 242, 0.9) 0%, transparent 50%);
+                radial-gradient(circle at 85% 0%, rgba(254, 226, 226, 0.8) 0%, rgba(255, 255, 255, 0) 60%),
+                radial-gradient(circle at 10% 100%, rgba(254, 242, 242, 0.9) 0%, rgba(255, 255, 255, 0) 50%);
             border-color: rgba(244, 63, 94, 0.15);
         }
         .card.theme-down {
             background-image: 
-                radial-gradient(circle at 85% 0%, rgba(209, 250, 229, 0.8) 0%, transparent 60%),
-                radial-gradient(circle at 10% 100%, rgba(236, 253, 244, 0.9) 0%, transparent 50%);
+                radial-gradient(circle at 85% 0%, rgba(209, 250, 229, 0.8) 0%, rgba(255, 255, 255, 0) 60%),
+                radial-gradient(circle at 10% 100%, rgba(236, 253, 244, 0.9) 0%, rgba(255, 255, 255, 0) 50%);
             border-color: rgba(16, 185, 129, 0.15);
+        }
+        .card.theme-normal {
+            background-image: 
+                radial-gradient(circle at 85% 0%, rgba(243, 244, 246, 0.9) 0%, rgba(255, 255, 255, 0) 60%), 
+                radial-gradient(circle at 10% 100%, rgba(229, 231, 235, 0.5) 0%, rgba(255, 255, 255, 0) 50%);
         }
 
         .card-header { text-align: center; margin-bottom: 18px; margin-top: -5px; }
@@ -130,7 +136,7 @@
 ▶ 基本面：现货国际银价涨5.26%，逼近80美元/盎司；库存SLV持仓增加18.30吨
 ▶ 分歧：部分机构认为隐含波动率仍高，连续大涨概率有限（创元期货）</textarea>
         </div>
-        <button class="btn-download" onclick="downloadImage()">💾 下载实心底卡片 (JPG)</button>
+        <button class="btn-download" onclick="downloadImage()">💾 下载实心底高清卡片</button>
     </div>
 
     <div class="panel" style="display: flex; justify-content: center; align-items: center;">
@@ -141,7 +147,7 @@
     </div>
 
     <script>
-        // 你的本地文件路径
+        // 本地文件路径
         const localLogoSrc = './logo.svg';
         const localQrSrc = './qrcode.png';
 
@@ -206,19 +212,18 @@
 
             html2canvas(captureTarget, {
                 scale: 3, 
-                backgroundColor: "#ffffff", // 强制纯白
+                backgroundColor: "#ffffff",
                 useCORS: true
             }).then(canvas => {
                 let link = document.createElement('a');
-                // 【核心修改 1】：文件后缀强制改为 .jpg
+                // 稳妥起见依然导出为 JPG，双重保证绝无透明通道
                 link.download = '金十期货_异动卡片_' + new Date().getTime() + '.jpg';
-                // 【核心修改 2】：导出格式指定为 image/jpeg，画质设为最高 1.0
                 link.href = canvas.toDataURL('image/jpeg', 1.0);
                 link.click();
                 btn.innerText = originalText;
             }).catch(err => {
                 console.error("生成图片失败", err);
-                alert("生成失败！请确保使用 Live Server 等本地服务器打开网页。");
+                alert("生成失败！");
                 btn.innerText = originalText;
             });
         }
