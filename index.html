@@ -25,19 +25,22 @@
         }
         h2 { margin-top: 0; font-size: 18px; color: #1f2937; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;}
         
+        /* 表单控件样式 */
         .form-group { margin-bottom: 20px; }
         label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #374151;}
-        textarea { 
+        textarea, input[type="text"], select { 
             width: 100%; 
-            height: 300px; 
             padding: 12px; 
             border: 1px solid #d1d5db; 
             border-radius: 8px; 
             font-size: 14px;
             line-height: 1.6;
-            resize: vertical;
+            transition: border-color 0.2s;
+            font-family: inherit;
         }
-        textarea:focus { outline: none; border-color: #3b82f6; }
+        textarea { height: 200px; resize: vertical; }
+        textarea:focus, input[type="text"]:focus, select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .help-text { font-size: 12px; color: #6b7280; margin-top: 5px; }
         
         .btn-download {
             display: inline-block;
@@ -52,10 +55,11 @@
             font-weight: bold;
             cursor: pointer;
             transition: all 0.2s;
+            margin-top: 10px;
         }
         .btn-download:hover { background-color: #1d4ed8; }
 
-        /* 强制外层包裹纯白色 */
+        /* 强制纯白垫底包裹层 */
         .card-wrapper {
             background-color: #ffffff; 
             padding: 20px; 
@@ -73,7 +77,7 @@
             border: 1px solid rgba(209, 213, 219, 0.4);
         }
 
-        /* 核心修复区：将所有的 transparent 替换为透明的白色 rgba(255, 255, 255, 0) ，彻底消灭发黑问题 */
+        /* 弥散光主题 */
         .card.theme-up {
             background-image: 
                 radial-gradient(circle at 85% 0%, rgba(254, 226, 226, 0.8) 0%, rgba(255, 255, 255, 0) 60%),
@@ -107,8 +111,16 @@
         .card-item strong { color: #111827; background: rgba(255,255,255,0.5); padding: 0 2px; border-radius: 3px;}
         .icon-arrow { font-size: 13px; margin-right: 6px; vertical-align: baseline;}
         
+        /* 新增：数据来源小灰字样式 */
+        .card-source { 
+            font-size: 12px; 
+            color: #9ca3af; 
+            margin-top: 18px; 
+            text-align: left;
+        }
+        
         .card-footer { 
-            margin-top: 28px; 
+            margin-top: 24px; 
             display: flex; 
             align-items: center; 
             background: rgba(255, 255, 255, 0.7); 
@@ -127,16 +139,35 @@
 <body>
 
     <div class="panel">
-        <h2>✏️ 卡片内容</h2>
+        <h2>✏️ 卡片配置与内容</h2>
+        
         <div class="form-group">
+            <label>1. 主题颜色设置</label>
+            <select id="themeSelect" onchange="generateCard()">
+                <option value="auto">🤖 自动识别 (标题含“涨”为红，“跌”为绿)</option>
+                <option value="up">🔴 强制看涨 (红色系)</option>
+                <option value="down">🟢 强制看跌 (绿色系)</option>
+                <option value="normal">⚪ 常规中性 (黑白系)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>2. 卡片正文</label>
             <textarea id="contentInput" oninput="generateCard()">沪银大涨
 盘中上涨超7%，贵金属整体走强
 ▶ 触发：美国3月PPI低于预期+美伊谈判预期升温，资金回流贵金属（光大期货、广发期货、一德期货）
 ▶ 联动：黄金、铂、钯同步上涨，金银比回落
 ▶ 基本面：现货国际银价涨5.26%，逼近80美元/盎司；库存SLV持仓增加18.30吨
 ▶ 分歧：部分机构认为隐含波动率仍高，连续大涨概率有限（创元期货）</textarea>
+            <div class="help-text">提示：输入带有“▶”的行，会自动变成 ✨ 样式。</div>
         </div>
-        <button class="btn-download" onclick="downloadImage()">💾 下载实心底高清卡片</button>
+
+        <div class="form-group">
+            <label>3. 数据来源（选填）</label>
+            <input type="text" id="sourceInput" placeholder="例如：金十数据 / 光大期货研报..." oninput="generateCard()" value="金十期货">
+        </div>
+
+        <button class="btn-download" onclick="downloadImage()">💾 下载实心底卡片 (JPG)</button>
     </div>
 
     <div class="panel" style="display: flex; justify-content: center; align-items: center;">
@@ -147,27 +178,40 @@
     </div>
 
     <script>
-        // 本地文件路径
+        // 本地文件路径保持不变
         const localLogoSrc = './logo.svg';
         const localQrSrc = './qrcode.png';
 
         function generateCard() {
             const text = document.getElementById('contentInput').value.trim();
+            const sourceText = document.getElementById('sourceInput').value.trim();
+            const themeSelection = document.getElementById('themeSelect').value;
+            
             const lines = text.split('\n').filter(line => line.trim() !== '');
             const cardElement = document.getElementById('cardPreview');
 
-            if(lines.length === 0) return;
+            if(lines.length === 0) {
+                cardElement.innerHTML = '';
+                return;
+            }
 
             const title = lines[0];
+            
+            // 逻辑更新：根据下拉菜单选择判断颜色主题
             let themeClass = 'theme-normal';
             let titleClass = 'color-normal';
-            if(title.includes('涨')) {
+            
+            if (themeSelection === 'auto') {
+                if (title.includes('涨')) { themeClass = 'theme-up'; titleClass = 'color-up'; }
+                else if (title.includes('跌')) { themeClass = 'theme-down'; titleClass = 'color-down'; }
+            } else if (themeSelection === 'up') {
                 themeClass = 'theme-up'; titleClass = 'color-up';
-            } else if(title.includes('跌')) {
+            } else if (themeSelection === 'down') {
                 themeClass = 'theme-down'; titleClass = 'color-down';
             }
-            
+
             cardElement.className = `card ${themeClass}`;
+            
             const subtitle = (lines.length > 1 && !lines[1].startsWith('▶')) ? lines[1] : '';
             
             let bodyHtml = '';
@@ -187,13 +231,21 @@
                 }
             }
 
+            // 新增：如果填了数据来源，就生成那行灰色小字
+            let sourceHtml = '';
+            if (sourceText) {
+                sourceHtml = `<div class="card-source">数据来源：${sourceText}</div>`;
+            }
+
             cardElement.innerHTML = `
                 <div class="card-header">
                     <img src="${localLogoSrc}" class="card-logo" alt="Logo">
                 </div>
                 <div class="card-title ${titleClass}">${title}</div>
                 ${subtitle ? `<div class="card-subtitle">${subtitle}</div>` : ''}
-                <div class="card-body">${bodyHtml}</div>
+                <div class="card-body">
+                    ${bodyHtml}
+                    ${sourceHtml} </div>
                 <div class="card-footer">
                     <img src="${localQrSrc}" class="qr-code" alt="二维码">
                     <div class="footer-text">
@@ -212,22 +264,22 @@
 
             html2canvas(captureTarget, {
                 scale: 3, 
-                backgroundColor: "#ffffff",
+                backgroundColor: "#ffffff", 
                 useCORS: true
             }).then(canvas => {
                 let link = document.createElement('a');
-                // 稳妥起见依然导出为 JPG，双重保证绝无透明通道
                 link.download = '金十期货_异动卡片_' + new Date().getTime() + '.jpg';
                 link.href = canvas.toDataURL('image/jpeg', 1.0);
                 link.click();
                 btn.innerText = originalText;
             }).catch(err => {
                 console.error("生成图片失败", err);
-                alert("生成失败！");
+                alert("生成失败！请确保使用 Live Server 打开。");
                 btn.innerText = originalText;
             });
         }
 
+        // 首次加载页面时执行一次渲染
         window.onload = generateCard;
     </script>
 </body>
