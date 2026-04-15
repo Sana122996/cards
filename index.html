@@ -43,6 +43,7 @@
         textarea:focus, input[type="text"]:focus, select:focus, input[type="file"]:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
         .help-text { font-size: 12px; color: #6b7280; margin-top: 5px; }
         
+        /* 按钮样式 */
         .btn-download {
             display: inline-block;
             width: 100%;
@@ -60,6 +61,22 @@
         }
         .btn-download:hover { background-color: #1d4ed8; }
 
+        /* 新增：删除图片按钮样式 */
+        .btn-remove-chart {
+            display: none; /* 默认隐藏，上传图片后显示 */
+            margin-top: 10px;
+            padding: 8px 14px;
+            background-color: #fee2e2;
+            color: #ef4444;
+            border: 1px solid #fca5a5;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-remove-chart:hover { background-color: #fecaca; color: #b91c1c; }
+
         /* 强制纯白垫底包裹层 */
         .card-wrapper {
             background-color: #ffffff; 
@@ -76,7 +93,7 @@
             background-color: #ffffff; 
             box-shadow: 0 15px 35px rgba(0,0,0,0.05);
             border: 1px solid rgba(209, 213, 219, 0.4);
-            display: flex; /* 使用 flex 布局让子元素对齐更稳 */
+            display: flex; 
             flex-direction: column;
         }
 
@@ -114,28 +131,29 @@
         .card-item strong { color: #111827; background: rgba(255,255,255,0.5); padding: 0 2px; border-radius: 3px;}
         .icon-arrow { font-size: 13px; margin-right: 6px; vertical-align: baseline;}
         
-        /* 数据来源灰色小字 */
-        .card-source { 
-            font-size: 12px; 
-            color: #9ca3af; 
-            margin-top: 18px; 
-            text-align: left;
-            padding-bottom: 10px;
-        }
-        
-        /* 新增：行情图样式 */
+        /* 调整：行情图样式 */
         .card-chart-container {
-            margin-top: 10px;
+            margin-top: 14px;
+            margin-bottom: 10px; /* 图表下方留出间距，与数据来源隔开 */
             width: 100%;
             text-align: center;
         }
         .card-chart {
             max-width: 100%;
-            max-height: 240px; /* 限制最大高度，防止卡片过长 */
+            max-height: 240px; 
             border-radius: 8px;
             border: 1px solid rgba(0,0,0,0.08);
             box-shadow: 0 4px 10px rgba(0,0,0,0.03);
-            object-fit: contain; /* 保持图片比例 */
+            object-fit: contain; 
+        }
+
+        /* 调整：数据来源灰色小字 */
+        .card-source { 
+            font-size: 12px; 
+            color: #9ca3af; 
+            margin-top: 12px; 
+            text-align: left;
+            padding-bottom: 10px;
         }
         
         .card-footer { 
@@ -175,9 +193,9 @@
             <textarea id="contentInput" oninput="generateCard()">沪银大涨
 盘中上涨超7%，贵金属整体走强
 ▶ 触发：美国3月PPI低于预期+美伊谈判预期升温，资金回流贵金属（光大期货、广发期货、一德期货）
-▶联动：黄金、铂、钯同步上涨，金银比回落
+▶ 联动：黄金、铂、钯同步上涨，金银比回落
 ▶ 基本面：现货国际银价涨5.26%，逼近80美元/盎司；库存SLV持仓增加18.30吨
-▶分歧：部分机构认为隐含波动率仍高，连续大涨概率有限（创元期货）</textarea>
+▶ 分歧：部分机构认为隐含波动率仍高，连续大涨概率有限（创元期货）</textarea>
             <div class="help-text">提示：输入带有“▶”的行，会自动变成 ✨ 样式。</div>
         </div>
 
@@ -189,7 +207,8 @@
         <div class="form-group">
             <label>4. 上传行情图（选填）</label>
             <input type="file" id="chartInput" accept="image/*">
-            <div class="help-text">支持 JPG、PNG 图片。为了美观，请不要上传过长的图片。</div>
+            <button id="removeChartBtn" class="btn-remove-chart" onclick="removeChart()">🗑️ 删除已上传的行情图</button>
+            <div class="help-text">支持 JPG、PNG 图片。</div>
         </div>
 
         <button class="btn-download" onclick="downloadImage()">💾 下载实心底高清卡片 (JPG)</button>
@@ -203,11 +222,9 @@
     </div>
 
     <script>
-        // 本地文件路径保持不变
         const localLogoSrc = './logo.svg';
         const localQrSrc = './qrcode.png';
 
-        // 全局变量，用于存储行情图的数据
         let chartImageData = null;
 
         function generateCard() {
@@ -225,7 +242,6 @@
 
             const title = lines[0];
             
-            // 下拉菜单选择判断颜色主题
             let themeClass = 'theme-normal';
             let titleClass = 'color-normal';
             
@@ -259,13 +275,11 @@
                 }
             }
 
-            // 数据来源灰色小字
             let sourceHtml = '';
             if (sourceText) {
                 sourceHtml = `<div class="card-source">数据来源：${sourceText}</div>`;
             }
 
-            // 新增：行情图 HTML
             let chartHtml = '';
             if (chartImageData) {
                 chartHtml = `
@@ -275,7 +289,7 @@
                 `;
             }
 
-            // 整合所有 HTML 到卡片
+            // 【核心调整】：排版顺序改为：正文 -> 行情图 -> 数据来源
             cardElement.innerHTML = `
                 <div class="card-header">
                     <img src="${localLogoSrc}" class="card-logo" alt="Logo">
@@ -284,8 +298,7 @@
                 ${subtitle ? `<div class="card-subtitle">${subtitle}</div>` : ''}
                 <div class="card-body">
                     ${bodyHtml}
-                    ${sourceHtml}
-                    ${chartHtml} </div>
+                    ${chartHtml} ${sourceHtml} </div>
                 <div class="card-footer">
                     <img src="${localQrSrc}" class="qr-code" alt="二维码">
                     <div class="footer-text">
@@ -296,23 +309,31 @@
             `;
         }
 
-        // 行情图文件上传处理逻辑
+        // 文件上传处理
         document.getElementById('chartInput').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) {
-                chartImageData = null;
-                generateCard();
+                removeChart();
                 return;
             }
 
-            // 读取图片并转换为 base64
             const reader = new FileReader();
             reader.onload = function(event) {
                 chartImageData = event.target.result;
-                generateCard(); // 读取完成后，立刻重新渲染卡片
+                // 上传成功后，显示删除按钮
+                document.getElementById('removeChartBtn').style.display = 'inline-block';
+                generateCard();
             };
             reader.readAsDataURL(file);
         });
+
+        // 新增：删除图表的专门函数
+        function removeChart() {
+            chartImageData = null;
+            document.getElementById('chartInput').value = ''; // 清空 input 里面的文件
+            document.getElementById('removeChartBtn').style.display = 'none'; // 隐藏删除按钮
+            generateCard(); // 重新渲染卡片
+        }
 
         function downloadImage() {
             const captureTarget = document.getElementById('captureArea');
@@ -323,7 +344,7 @@
             html2canvas(captureTarget, {
                 scale: 3, 
                 backgroundColor: "#ffffff", 
-                useCORS: true // 这里必须开启，否则无法截图 base64 图片
+                useCORS: true 
             }).then(canvas => {
                 let link = document.createElement('a');
                 link.download = '金十期货_异动卡片_' + new Date().getTime() + '.jpg';
@@ -332,12 +353,11 @@
                 btn.innerText = originalText;
             }).catch(err => {
                 console.error("生成图片失败", err);
-                alert("生成失败！请确保使用 Live Server 等服务器方式打开网页。");
+                alert("生成失败！请确保使用 Live Server 打开。");
                 btn.innerText = originalText;
             });
         }
 
-        // 首次加载页面渲染
         window.onload = generateCard;
     </script>
 </body>
