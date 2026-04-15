@@ -28,7 +28,7 @@
         /* 表单控件样式 */
         .form-group { margin-bottom: 20px; }
         label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #374151;}
-        textarea, input[type="text"], select { 
+        textarea, input[type="text"], select, input[type="file"] { 
             width: 100%; 
             padding: 12px; 
             border: 1px solid #d1d5db; 
@@ -38,8 +38,9 @@
             transition: border-color 0.2s;
             font-family: inherit;
         }
-        textarea { height: 200px; resize: vertical; }
-        textarea:focus, input[type="text"]:focus, select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        textarea { height: 180px; resize: vertical; }
+        input[type="file"] { padding: 10px; background: #f9fafb;}
+        textarea:focus, input[type="text"]:focus, select:focus, input[type="file"]:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
         .help-text { font-size: 12px; color: #6b7280; margin-top: 5px; }
         
         .btn-download {
@@ -75,6 +76,8 @@
             background-color: #ffffff; 
             box-shadow: 0 15px 35px rgba(0,0,0,0.05);
             border: 1px solid rgba(209, 213, 219, 0.4);
+            display: flex; /* 使用 flex 布局让子元素对齐更稳 */
+            flex-direction: column;
         }
 
         /* 弥散光主题 */
@@ -106,17 +109,33 @@
 
         .card-subtitle { font-size: 15px; color: #4b5563; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid rgba(0,0,0,0.06); font-weight: 600;}
         
-        .card-body { font-size: 14.5px; line-height: 1.75; color: #374151; }
+        .card-body { font-size: 14.5px; line-height: 1.75; color: #374151; flex: 1;}
         .card-item { margin-bottom: 14px; text-align: justify;}
         .card-item strong { color: #111827; background: rgba(255,255,255,0.5); padding: 0 2px; border-radius: 3px;}
         .icon-arrow { font-size: 13px; margin-right: 6px; vertical-align: baseline;}
         
-        /* 新增：数据来源小灰字样式 */
+        /* 数据来源灰色小字 */
         .card-source { 
             font-size: 12px; 
             color: #9ca3af; 
             margin-top: 18px; 
             text-align: left;
+            padding-bottom: 10px;
+        }
+        
+        /* 新增：行情图样式 */
+        .card-chart-container {
+            margin-top: 10px;
+            width: 100%;
+            text-align: center;
+        }
+        .card-chart {
+            max-width: 100%;
+            max-height: 240px; /* 限制最大高度，防止卡片过长 */
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            object-fit: contain; /* 保持图片比例 */
         }
         
         .card-footer { 
@@ -156,9 +175,9 @@
             <textarea id="contentInput" oninput="generateCard()">沪银大涨
 盘中上涨超7%，贵金属整体走强
 ▶ 触发：美国3月PPI低于预期+美伊谈判预期升温，资金回流贵金属（光大期货、广发期货、一德期货）
-▶ 联动：黄金、铂、钯同步上涨，金银比回落
+▶联动：黄金、铂、钯同步上涨，金银比回落
 ▶ 基本面：现货国际银价涨5.26%，逼近80美元/盎司；库存SLV持仓增加18.30吨
-▶ 分歧：部分机构认为隐含波动率仍高，连续大涨概率有限（创元期货）</textarea>
+▶分歧：部分机构认为隐含波动率仍高，连续大涨概率有限（创元期货）</textarea>
             <div class="help-text">提示：输入带有“▶”的行，会自动变成 ✨ 样式。</div>
         </div>
 
@@ -167,7 +186,13 @@
             <input type="text" id="sourceInput" placeholder="例如：金十数据 / 光大期货研报..." oninput="generateCard()" value="金十期货">
         </div>
 
-        <button class="btn-download" onclick="downloadImage()">💾 下载实心底卡片 (JPG)</button>
+        <div class="form-group">
+            <label>4. 上传行情图（选填）</label>
+            <input type="file" id="chartInput" accept="image/*">
+            <div class="help-text">支持 JPG、PNG 图片。为了美观，请不要上传过长的图片。</div>
+        </div>
+
+        <button class="btn-download" onclick="downloadImage()">💾 下载实心底高清卡片 (JPG)</button>
     </div>
 
     <div class="panel" style="display: flex; justify-content: center; align-items: center;">
@@ -181,6 +206,9 @@
         // 本地文件路径保持不变
         const localLogoSrc = './logo.svg';
         const localQrSrc = './qrcode.png';
+
+        // 全局变量，用于存储行情图的数据
+        let chartImageData = null;
 
         function generateCard() {
             const text = document.getElementById('contentInput').value.trim();
@@ -197,7 +225,7 @@
 
             const title = lines[0];
             
-            // 逻辑更新：根据下拉菜单选择判断颜色主题
+            // 下拉菜单选择判断颜色主题
             let themeClass = 'theme-normal';
             let titleClass = 'color-normal';
             
@@ -231,12 +259,23 @@
                 }
             }
 
-            // 新增：如果填了数据来源，就生成那行灰色小字
+            // 数据来源灰色小字
             let sourceHtml = '';
             if (sourceText) {
                 sourceHtml = `<div class="card-source">数据来源：${sourceText}</div>`;
             }
 
+            // 新增：行情图 HTML
+            let chartHtml = '';
+            if (chartImageData) {
+                chartHtml = `
+                    <div class="card-chart-container">
+                        <img src="${chartImageData}" class="card-chart" alt="行情图">
+                    </div>
+                `;
+            }
+
+            // 整合所有 HTML 到卡片
             cardElement.innerHTML = `
                 <div class="card-header">
                     <img src="${localLogoSrc}" class="card-logo" alt="Logo">
@@ -245,7 +284,8 @@
                 ${subtitle ? `<div class="card-subtitle">${subtitle}</div>` : ''}
                 <div class="card-body">
                     ${bodyHtml}
-                    ${sourceHtml} </div>
+                    ${sourceHtml}
+                    ${chartHtml} </div>
                 <div class="card-footer">
                     <img src="${localQrSrc}" class="qr-code" alt="二维码">
                     <div class="footer-text">
@@ -256,6 +296,24 @@
             `;
         }
 
+        // 行情图文件上传处理逻辑
+        document.getElementById('chartInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) {
+                chartImageData = null;
+                generateCard();
+                return;
+            }
+
+            // 读取图片并转换为 base64
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                chartImageData = event.target.result;
+                generateCard(); // 读取完成后，立刻重新渲染卡片
+            };
+            reader.readAsDataURL(file);
+        });
+
         function downloadImage() {
             const captureTarget = document.getElementById('captureArea');
             const btn = document.querySelector('.btn-download');
@@ -265,7 +323,7 @@
             html2canvas(captureTarget, {
                 scale: 3, 
                 backgroundColor: "#ffffff", 
-                useCORS: true
+                useCORS: true // 这里必须开启，否则无法截图 base64 图片
             }).then(canvas => {
                 let link = document.createElement('a');
                 link.download = '金十期货_异动卡片_' + new Date().getTime() + '.jpg';
@@ -274,12 +332,12 @@
                 btn.innerText = originalText;
             }).catch(err => {
                 console.error("生成图片失败", err);
-                alert("生成失败！请确保使用 Live Server 打开。");
+                alert("生成失败！请确保使用 Live Server 等服务器方式打开网页。");
                 btn.innerText = originalText;
             });
         }
 
-        // 首次加载页面时执行一次渲染
+        // 首次加载页面渲染
         window.onload = generateCard;
     </script>
 </body>
